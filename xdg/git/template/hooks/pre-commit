@@ -6,10 +6,10 @@
 # shellcheck source=/home/darc/dotfiles/helpers/project-ctags
 . "${HOME}/dotfiles/helpers/project-ctags"
 
-if [ "$(git rev-parse --verify HEAD > /dev/null 2>&1)" = 0 ]; then
-	AGAINST=$(git hash-object -t tree /dev/null) # hash of empty tree
-else
+if git rev-parse --verify --quiet HEAD > /dev/null 2>&1; then
 	AGAINST='HEAD'
+else
+	AGAINST=$(git hash-object -t tree /dev/null) # hash of empty tree
 fi
 
 FILES="$(git diff-index --cached --name-only ${AGAINST})"
@@ -17,8 +17,12 @@ FILES="$(git diff-index --cached --name-only ${AGAINST})"
 for FILE in ${FILES}; do
 	F="$(echo "${FILE}" | awk -F . '{print $NF}')"
 	if [ ! -f "${FILE}" ]; then
-		break;
+		continue
 	fi
+
+	case ${FILE} in
+		.claude/workflows/*.js) F="workflow-js" ;;
+	esac
 
 	case ${F} in
 		cs)
@@ -33,6 +37,16 @@ for FILE in ${FILES}; do
 
 		py)
 			ERROR="$(python -m py_compile "${FILE}")"
+			STATUS=$?
+			;;
+
+		workflow-js)
+			ERROR="$(node -e '
+				const src = require("fs").readFileSync(process.argv[1], "utf8")
+					.replace(/^export const meta\b/m, "const meta");
+				const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+				new AsyncFunction(src);
+			' "${FILE}" 2>&1)"
 			STATUS=$?
 			;;
 
