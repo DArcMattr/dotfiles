@@ -32,22 +32,21 @@ sudo add-apt-repository \
 sudo add-apt-repository \
   "deb http://apt.llvm.org/${REL}/ llvm-toolchain-${REL}-21 main"
 sudo add-apt-repository \
-    "$(wget -qO- https://packages.microsoft.com/config/ubuntu/26.04/prod.list)" # XXX there's repo signing nonsense going on
+  "$(wget -qO- https://packages.microsoft.com/config/ubuntu/26.04/prod.list)" # XXX there's repo signing nonsense going on
 sudo apt install autossh bison btop build-essential clang-21 clang-21-doc \
-  clang-format-21 clang-tidy-21 clang-tools-21 clangd-21 cmake flex fswatch git \
-  git-extras golang jq libc++-21-dev-wasm32 libc++abi-21-dev-wasm32 \
+  clang-format-21 clang-tidy-21 clang-tools-21 clangd-21 cmake flex fswatch \
+  git git-extras golang libc++-21-dev-wasm32 libc++abi-21-dev-wasm32 \
   libclang-21-dev libclang-common-21-dev libclang-rt-21-dev \
   libclang-rt-21-dev-wasm32 libclang-rt-21-dev-wasm64 libclang1-21 \
   libevent-dev libfuzzer-21-dev libgit2-dev libjansson-dev \
-  libllvm-21-ocaml-dev libllvm21 liblua5.3-dev liblzma-dev \
-  libnss3-tools libomp-21-dev libsqlite3-dev libssh2-1-dev \
-  libssl-dev libxml2-dev libyaml-dev lld-21 lldb-21 llvm-21 llvm-21-dev \
-  llvm-21-doc llvm-21-examples llvm-21-runtime lsyncd nginx nodejs \
-  php-common php-gd php-imagick php-mbstring php-memcache php-pear php-xdebug \
-  php-xml php-zip php8.5-cli php8.5-curl php8.5-dev php8.5-fpm \
-  php8.5-mysql php8.5-readline php8.5-soap php8.5-sqlite3 \
-  php8.5-xml pv python-is-python3 python3-clang-21 python3-dev python3-venv \
-  ruby-dev shellcheck tidy wget xcape xsel zlib1g-dev zsh
+  libllvm-21-ocaml-dev libllvm21 liblua5.3-dev liblzma-dev libnss3-tools \
+  libomp-21-dev libsqlite3-dev libssh2-1-dev libssl-dev libxml2-dev \
+  libyaml-dev lld-21 lldb-21 llvm-21 llvm-21-dev llvm-21-doc llvm-21-examples \
+  llvm-21-runtime lsyncd nginx nodejs php-common php-gd php-imagick \
+  php-mbstring php-memcache php-pear php-xdebug php-xml php-zip php8.5-cli \
+  php8.5-curl php8.5-dev php8.5-fpm php8.5-mysql php8.5-readline php8.5-soap \
+  php8.5-sqlite3 php8.5-xml pv python-is-python3 python3-clang-21 python3-dev \
+  python3-venv ruby-dev shellcheck tidy wget xcape xsel zlib1g-dev zsh
 
 git clone https://github.com/darcmattr/dotfiles ~/dotfiles
 sh ~/dotfiles/helpers/debianish-update-alternatives.sh
