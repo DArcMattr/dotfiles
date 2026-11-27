@@ -18,7 +18,8 @@ tmux set -t "${SESSION}":2 monitor-activity off
 DIRECTORY="${HOME}/Projects/handmade"
 tmux new-window -t "${SESSION}:3" -c "${DIRECTORY}" \; \
   split-window -h -l 60% -t "${SESSION}:3.0" -c "${DIRECTORY}" \; \
-  split-window -v -l 20% -t "${SESSION}:3.1" -c "${DIRECTORY}"
+  split-window -v -l 20% -t "${SESSION}:3.1" -c "${DIRECTORY}" \; \
+  split-window -v -l 50% -t "${SESSION}:3.0" -c "${DIRECTORY}/../hhh"
 tmux rename-window -t "${SESSION}:3" 'handmade'
 tmux select-pane -t "${SESSION}:3.1"
 
