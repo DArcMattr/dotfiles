@@ -1,18 +1,13 @@
 #!/bin/sh
 . "$HOME/dotfiles/helpers/project-ctags"
 
-# Check if HEAD exists safely using the command's exit code directly
-if git rev-parse --verify HEAD > /dev/null 2>&1; then
-    AGAINST='HEAD'
+if git cat-file -e "$1^{commit}" > /dev/null 2>&1; then
+    FILES=$(git diff-tree --no-commit-id --no-renames --name-only -r "$1" "$2") || exit 1
 else
-    AGAINST=$(git hash-object -t tree /dev/null) # hash of empty tree
+    FILES=$(git diff-tree --root --no-commit-id --no-renames --name-only -r "$2") || exit 1
 fi
 
-# Grab changed files
-FILES="$(git diff-index --cached --name-only ${AGAINST})"
-
-# Run ctags in the background
-project_ctags ${FILES} >/dev/null 2>&1 &
+printf '%s\n' "$FILES" | project_ctags -
 
 # Handle the template .gitattributes fallback logic
 if [ "$3" = "1" ]; then

@@ -3,7 +3,8 @@
 --exclude=.git
 --exclude=.hg
 --exclude="*/_*cache/*"
---exclude="*/_*logs{0,1}/*"
+--exclude=*/_*logs0/*
+--exclude=*/_*logs1/*
 --exclude="*/_*data/*"
 --exclude=vendor
 --exclude=dist

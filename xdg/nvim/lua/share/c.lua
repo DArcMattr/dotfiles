@@ -1,5 +1,7 @@
 local M = {}
 
+vim.lsp.enable('ctags_lsp')
+
 function M.setup()
   U.dap.adapters.lldb = {
     type = 'executable',

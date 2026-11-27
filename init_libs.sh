@@ -25,6 +25,7 @@ grab_go() {
     'github.com/junegunn/fzf'
     'github.com/koron/iferr'
     'github.com/kyoh86/richgo'
+    'github.com/netmute/ctags-lsp'
     'github.com/onsi/ginkgo/v2/ginkgo'
     'github.com/segmentio/golines'
     'github.com/sqls-server/sqls'
@@ -67,15 +68,15 @@ grab_go() {
 
   for pkg in "${pkgs[@]}"; do
     local bin_name="${pkg##*/}"
-    [[ "$bin_name" = "..." ]] && bin_name=$(basename "$(dirname "$pkg")")
-    if [[ ! -f "$go_bin/$bin_name" ]]; then
-      go install "$pkg@latest"
+    [[ "${bin_name}" = "..." ]] && bin_name=$(basename "$(dirname "${pkg}")")
+    if [[ ! -f "${go_bin}/$bin_name" ]]; then
+      go install "${pkg}@latest"
     fi
   done
 
   gup update
 
-  if [[ "$updated_any" == true ]]; then
+  if [[ "${updated_any}" == true ]]; then
     echo "\nCleaning up Go build cache..."
     go clean -cache
   fi
@@ -108,6 +109,7 @@ grab_rust() {
     fd-find
     lsd
     neovide
+    phpantom_lsp
     "ripgrep --features 'pcre2'"
     starship
     tree-sitter-cli

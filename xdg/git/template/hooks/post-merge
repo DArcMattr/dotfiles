@@ -1,12 +1,10 @@
 #!/bin/sh
 . "${HOME}/dotfiles/helpers/project-ctags"
 
-if [ "$(git rev-parse --verify HEAD > /dev/null 2>&1)" = 0 ]; then
-	AGAINST=$(git hash-object -t tree /dev/null) # hash of empty tree
+if git rev-parse --verify --quiet HEAD^1 > /dev/null 2>&1; then
+	FILES=$(git diff-tree --no-commit-id --no-renames --name-only -r HEAD^1 HEAD) || exit 1
 else
-	AGAINST='HEAD'
+	FILES=$(git diff-tree --root --no-commit-id --no-renames --name-only -r HEAD) || exit 1
 fi
 
-FILES="$(git diff-index --cached --name-only ${AGAINST})"
-
-project_ctags ${FILES} >/dev/null 2>&1 &
+printf '%s\n' "$FILES" | project_ctags -

@@ -1,4 +1,3 @@
--- vim.b.tagcommands:append { 'typescript' : { 'tagfile' : $XDG_CONFIG_HOME . '/nvim/ts.tags' } }
 vim.lsp.enable('tsc')
 vim.opt_local.iskeyword:append {'$'}
 

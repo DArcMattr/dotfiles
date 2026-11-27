@@ -1,0 +1,12 @@
+#!/bin/sh
+
+CTAGS_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/ctags"
+
+# Avoid duplicate regex tags from the LSP's all-fields setting.
+exec "$HOME/.local/bin/ctags" \
+  --options=NONE \
+  --options="${CTAGS_CONFIG_DIR}/base.ctags" \
+  --options="${CTAGS_CONFIG_DIR}/php.ctags" \
+  --options="${CTAGS_CONFIG_DIR}/js.ctags" \
+  "$@" \
+  --fields=-e

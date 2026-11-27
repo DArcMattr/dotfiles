@@ -3,9 +3,6 @@
 # Adapted from PHP via
 # @link http://webadvent.org/2008/dont-commit-that-error-by-travis-swicegood.html
 
-# shellcheck source=/home/darc/dotfiles/helpers/project-ctags
-. "${HOME}/dotfiles/helpers/project-ctags"
-
 if git rev-parse --verify --quiet HEAD > /dev/null 2>&1; then
 	AGAINST='HEAD'
 else
@@ -77,6 +74,3 @@ for FILE in ${FILES}; do
 		exit ${STATUS}
 	fi
 done
-
-# shellcheck disable=SC2086
-project_ctags ${FILES} >/dev/null 2>&1 &

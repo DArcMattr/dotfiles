@@ -3,7 +3,10 @@ tmux set -g pane-scrollbars modal
 tmux set -g pane-scrollbars-style 'fg=#40ff00,bg=default' # Green border matching, clean transparent background
 tmux set -s extended-keys on
 tmux set -s extended-keys-format csi-u
-tmux set -as terminal-features ',xterm-kitty:RGB:usstyle:extkeys:sync:hyperlinks'
+tmux set -as terminal-features ',ghostty:RGB:usstyle:extkeys:sync:hyperlinks'
+# tmux set -gas terminal-overrides ',*:smuc=\E[4:3m'
+# tmux set -gas terminal-overrides ',*:Smulx=\E[4::%p1%dm'  # undercurl support
+# tmux set -gas terminal-overrides ',*:Setulc=\E[58::2::%p1%{65536}%/%d::%p1%{256}%/%{255}%&%d::%p1%{255}%&%d%;m'
 
 tmux split-window -h -l 50% -t "${SESSION}:1.0"
 

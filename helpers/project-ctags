@@ -1,53 +1,53 @@
 #!/bin/sh
 
-project_ctags() {
-  PROJECT_ROOT="$(while [ ! -f '.editorconfig' ] && [ '/' != "${PWD}" ]; do cd .. ;done; [ / != "${PWD}"  ] && echo "${PWD}" || echo .)"
-
-  for FILE in "$@"; do
-    if [ ! -f "${FILE}" ]; then
-      exit 0;
-    fi
-
-    EXT="$(echo "${FILE}" | awk -F . '{print $NF}')"
-
-    case ${EXT} in
-      php)
-        TAG="${PROJECT_ROOT}/php.tags"
-        STATUS=$?
-        ;;
-
-      py)
-        TAG="${PROJECT_ROOT}/python.tags"
-        STATUS=$?
-        ;;
-
-      js|mjs)
-        TAG="${PROJECT_ROOT}/js.tags"
-        STATUS=$?
-        ;;
-
-      *)
-        # no-op
-        STATUS=0
-        ;;
-    esac
-
-    if [ ${STATUS} -ne 0 ]; then
-      return ${STATUS}
-    else
-      ctags -a -f "${TAG}" "${FILE}"
-    fi
-  done
+_project_ctags_mark_file() {
+  case ${1##*.} in
+    php) PROJECT_PHP=1 ;;
+    py) PROJECT_PYTHON=1 ;;
+    js|mjs) PROJECT_JAVASCRIPT=1 ;;
+  esac
 }
 
-#compdef project_ctags
+project_ctags() {
+  PROJECT_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || {
+    printf '%s\n' 'project_ctags: not inside a Git repository' >&2
+    return 1
+  }
 
-#_project_ctags() {
-#  local arguments
-#
-#  arguments=(
-#    '*: :_files'
-#  )
-#}
+  PROJECT_PHP=0
+  PROJECT_PYTHON=0
+  PROJECT_JAVASCRIPT=0
 
-project_ctags ${@}
+  if [ "$#" -eq 0 ]; then
+    PROJECT_PHP=1
+    PROJECT_PYTHON=1
+    PROJECT_JAVASCRIPT=1
+  elif [ "$#" -eq 1 ] && [ "$1" = '-' ]; then
+    while IFS= read -r PROJECT_FILE || [ -n "$PROJECT_FILE" ]; do
+      _project_ctags_mark_file "$PROJECT_FILE"
+    done
+  else
+    for PROJECT_FILE in "$@"; do
+      _project_ctags_mark_file "$PROJECT_FILE"
+    done
+  fi
+
+  if [ "$PROJECT_PHP" -eq 1 ] &&
+    ! (cd "$PROJECT_ROOT" && ctags --append=no --languages=PHP -f php.tags .); then
+    return 1
+  fi
+
+  if [ "$PROJECT_PYTHON" -eq 1 ] &&
+    ! (cd "$PROJECT_ROOT" && ctags --append=no --languages=Python -f python.tags .); then
+    return 1
+  fi
+
+  if [ "$PROJECT_JAVASCRIPT" -eq 1 ] &&
+    ! (cd "$PROJECT_ROOT" && ctags --append=no --languages=JavaScript -f js.tags .); then
+    return 1
+  fi
+}
+
+if [ "${0##*/}" = 'project-ctags' ]; then
+  project_ctags "$@"
+fi
