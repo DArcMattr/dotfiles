@@ -4,7 +4,11 @@ fpath=( ~/.local/share/zsh/site-functions ~/dotfiles/functions $fpath)
 COMPLETION_WAITING_DOTS="true"
 DISABLE_CORRECTION="true"
 KEYTIMEOUT=1
-LOCALRC="$(printf "${HOME}/dotfiles/.rc.${HOSTNAME:=$HOST}")"
+LOCALRC="$(printf "${XDG_CONFIG_HOME:-~/.config}/zsh/local/.rc.${HOSTNAME:=$HOST}")"
+
+source_if_readable() {
+  [[ -s "${1}" ]] && source "${1}"
+}
 
 if [[ -s "${ZDOTDIR}/.zprezto/init.zsh" ]]; then
   zstyle ':completion:*' accept-exact '*(N)'
@@ -47,27 +51,16 @@ bindkey -v
 
 zstyle ':completion:*' list-colors "${(@s.:.)LS_COLORS}"
 autoload -Uz compinit tmuxt set-env unset-env nvrg
-compinit -d "${XDG_CACHE_HOME}/zsh/zcompdump"
+compinit -d "${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompdump"
 
 umask 002
 
 eval "$(starship init zsh)"
 
-if [[ -r /etc/aliases.sh ]]; then
-  source /etc/aliases.sh
-fi
-
-if [[ -r "${HOME}/dotfiles/.aliases" ]]; then
-  source "${HOME}/dotfiles/.aliases"
-fi
-
-if [[ -s "${SDKMAN_DIR}/bin/sdkman-init.sh" ]]; then
-  source "${SDKMAN_DIR}/bin/sdkman-init.sh"
-fi
-
-if [ -r "${LOCALRC}" ]; then
-  source "${LOCALRC}"
-fi
+source_if_readable "/etc/aliases.sh"
+source_if_readable "${XDG_CONFIG_HOME:-$HOME/.config}/zsh/.aliases"
+source_if_readable "${LOCALRC}"
+source_if_readable "${SDKMAN_DIR}/bin/sdkman-init.sh"
 
 # Print a random, hopefully interesting, adage.
 if (( $+commands[fortune] )); then
