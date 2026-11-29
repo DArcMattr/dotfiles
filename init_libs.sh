@@ -199,7 +199,6 @@ grab_go() {
   fi
 }
 
-
 # Global npm tools via pnpm.  PNPM_HOME and its bin directory come from
 # .zshenv, so `pnpm setup` (which edits the symlinked rc file) is not needed.
 grab_pnpm() {
