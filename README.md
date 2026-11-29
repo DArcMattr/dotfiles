@@ -10,61 +10,83 @@ Some of these will be installed via the install scripts or `apt` below.
 
 ```sh
 REL="$(lsb_release -cs)"
+# LLVM/clang major version.  The Ubuntu archive ships it, so no apt.llvm.org
+# repo is needed.  To upgrade, change this number, rerun the apt install below,
+# then rerun: LLVM=<n> sh ~/dotfiles/helpers/debianish-update-alternatives.sh
+export LLVM=22
 sudo -v
 sudo apt update
-sudo apt install -y curl software-properties-common
+sudo apt install -y curl wget software-properties-common
 sudo add-apt-repository -y universe
 sudo add-apt-repository -y multiverse
 sudo add-apt-repository -y ppa:git-core/ppa
-sudo add-apt-repository -y ppa:ondrej/php
-curl -sS "https://apt.llvm.org/llvm-snapshot.gpg.key" | \
-  sudo tee /etc/apt/trusted.gpg.d/llvm.asc
-curl -sS "http://nginx.org/keys/nginx_signing.key" | \
-  sudo tee /etc/apt/trusted.gpg.d/nginx.asc
 curl -fsSL "http://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key" | \
   sudo gpg --dearmor -o /etc/apt/trusted.gpg.d/nodesource.gpg 
 sudo add-apt-repository \
   "deb https://deb.nodesource.com/node_24.x nodistro main"
-curl -sS "https://packages.microsoft.com/keys/microsoft.asc" | \
-  sudo tee /etc/apt/trusted.gpg.d/microsoft.asc
-sudo add-apt-repository \
-  "deb http://nginx.org/packages/mainline/ubuntu ${REL} nginx"
-sudo add-apt-repository \
-  "deb http://apt.llvm.org/${REL}/ llvm-toolchain-${REL}-21 main"
-sudo add-apt-repository \
-  "$(wget -qO- https://packages.microsoft.com/config/ubuntu/26.04/prod.list)" # XXX there's repo signing nonsense going on
-sudo apt install autossh bison btop build-essential clang-21 clang-21-doc \
-  clang-format-21 clang-tidy-21 clang-tools-21 clangd-21 cmake flex fswatch \
-  git git-extras golang libc++-21-dev-wasm32 libc++abi-21-dev-wasm32 \
-  libclang-21-dev libclang-common-21-dev libclang-rt-21-dev \
-  libclang-rt-21-dev-wasm32 libclang-rt-21-dev-wasm64 libclang1-21 \
-  libevent-dev libfuzzer-21-dev libgit2-dev libjansson-dev \
-  libllvm-21-ocaml-dev libllvm21 liblua5.3-dev liblzma-dev libnss3-tools \
-  libomp-21-dev libsqlite3-dev libssh2-1-dev libssl-dev libxml2-dev \
-  libyaml-dev lld-21 lldb-21 llvm-21 llvm-21-dev llvm-21-doc llvm-21-examples \
-  llvm-21-runtime lsyncd nginx nodejs php-common php-gd php-imagick \
-  php-mbstring php-memcache php-pear php-xdebug php-xml php-zip php8.5-cli \
-  php8.5-curl php8.5-dev php8.5-fpm php8.5-mysql php8.5-readline php8.5-soap \
-  php8.5-sqlite3 php8.5-xml pv python-is-python3 python3-clang-21 python3-dev \
-  python3-venv ruby-dev shellcheck tidy wget xcape xsel zlib1g-dev zsh
+curl -fsSLo /tmp/debsuryorg-archive-keyring.deb \
+  https://packages.sury.org/debsuryorg-archive-keyring.deb
+sudo dpkg -i /tmp/debsuryorg-archive-keyring.deb
+sudo tee /etc/apt/sources.list.d/php.sources >/dev/null <<EOL
+Types: deb
+URIs: https://packages.sury.org/php/
+Suites: ${REL}
+Components: main
+Signed-By: /usr/share/keyrings/debsuryorg-archive-keyring.gpg
+EOL
+sudo apt install -y autoconf automake autossh bison btop build-essential clang-${LLVM} \
+  clang-${LLVM}-doc clang-format-${LLVM} clang-tidy-${LLVM} clang-tools-${LLVM} \
+  clangd-${LLVM} cmake cpanminus flex fswatch gettext git git-extras golang jq \
+  libc++-${LLVM}-dev-wasm32 libc++abi-${LLVM}-dev-wasm32 libclang-${LLVM}-dev \
+  libclang-common-${LLVM}-dev libclang-rt-${LLVM}-dev \
+  libclang-rt-${LLVM}-dev-wasm32 libclang-rt-${LLVM}-dev-wasm64 \
+  libclang1-${LLVM} libcurl4-openssl-dev libevent-dev libfuzzer-${LLVM}-dev \
+  libgit2-dev libjansson-dev libllvm-${LLVM}-ocaml-dev libllvm${LLVM} \
+  liblua5.3-dev liblzma-dev libncurses-dev libnss3-tools libomp-${LLVM}-dev \
+  libsqlite3-dev libssh2-1-dev libssl-dev libtool libxml2-dev libyaml-dev \
+  lld-${LLVM} lldb-${LLVM} llvm-${LLVM} llvm-${LLVM}-dev llvm-${LLVM}-doc \
+  llvm-${LLVM}-examples llvm-${LLVM}-runtime lsyncd lua5.3 mysql-client \
+  ninja-build nodejs php-common php-curl php-gd php-imagick php-mbstring \
+  php-memcache php-pear php-xdebug php-xml php-zip php8.6-cli php8.6-dev \
+  php8.6-fpm php8.6-mysql php8.6-readline php8.6-soap php8.6-sqlite3 php8.6-xml \
+  pkg-config pv python-is-python3 python3-clang-${LLVM} python3-dev python3-venv \
+  ruby-dev shellcheck tidy unzip wget xcape xsel zip zlib1g-dev zsh
 
 git clone https://github.com/darcmattr/dotfiles ~/dotfiles
 sh ~/dotfiles/helpers/debianish-update-alternatives.sh
-curl https://bootstrap.pypa.io/get-pip.py -o /tmp/get-pip.py
-python /tmp/get-pip.py --user --break-system-packages
 chsh -s $(which zsh)
-sudo touch /etc/zsh/zshenv
-sudo tee -a /etc/zsh/zshenv <<'EOL'
+# Append the ZDOTDIR lines only once, so reruns do not duplicate them
+if ! grep -qs ZDOTDIR /etc/zsh/zshenv; then
+  sudo tee -a /etc/zsh/zshenv <<'EOL'
 emulate sh -c 'source /etc/profile'
 export ZDOTDIR=${XDG_CONFIG_HOME:-$HOME/.config}/zsh
 EOL
+fi
 ```
 
-Refresh the shell session, then run the following:
+### Running the install
+
+The install has two phases because `.zshenv` (which sets `PATH`, `GOBIN`,
+`PERL5LIB` and friends) is itself installed by the first phase.
 
 ```sh
-sh ~/dotfiles/init.sh
+bash ~/dotfiles/bootstrap.sh
 ```
+
+Restart the shell so `.zshenv` is loaded, then run the second phase:
+
+```sh
+zsh ~/dotfiles/init.sh
+```
+
+Both scripts are safe to rerun.  `bootstrap.sh` skips links that are already
+correct, and moves any conflicting real file (such as a stock `~/.bashrc`) to
+`<name>.bak.<epoch>` instead of overwriting it.  `init.sh` skips tools that are
+already installed, and rebuilds a git checkout from `~/contrib` only when its
+tag changes.  A failing step does not stop the run.  The summary at the end
+lists failed steps, and the full output is appended to
+`~/.local/state/dotfiles/init.log`.  `init.sh` refuses to start if `.zshenv` was
+not loaded, which means the restart was skipped.
 
 ## Experimental notes
 
@@ -88,7 +110,7 @@ Which installs the `kotlinc` compiler and `kotlinc-jvm` REPL utility.
 ```
 #!/bin/sh
 (cd wslu && git up && make DESTDIR="${HOME}" PREFIX="${HOME}/.local" all install)
-(cd jq && git up && ./configure --prefix="${LOCAL}" --with-onigurama=builtin && make install-binaries clean)
+(cd jq && git up && ./configure --prefix="${LOCAL}" --with-oniguruma=builtin && make install-binaries clean)
 (cd raylib && git up ; make PLATFORM=PLATFORM_DESKTOP ; make ROOT=root DESTDIR="${LOCAL}" install clean )
 (cd $HOME/contrib/neovim && git up && make CMAKE_BUILD_TYPE=Release CMAKE_INSTALL_PREFIX="${LOCAL}" all install distclean)
 (cd $HOME/contrib/vscode-js-debug && git up && npm install --ignore-scripts --legacy-peer-deps && npx gulp dapDebugServer)

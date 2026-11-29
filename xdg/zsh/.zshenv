@@ -3,6 +3,7 @@
 skip_global_compinit=1
 
 export LC_COLLATE=C
+export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-${HOME}/.config}"
 export LOCAL="${HOME}/.local"
 export PERL_MB_OPT="--install_base '${LOCAL}'";
 export PERL_MM_OPT="INSTALL_BASE='${LOCAL}'";
@@ -15,26 +16,29 @@ if (( $+commands[clang] && $+commands[clang++] )); then
 fi
 
 # Ensure path arrays do not contain duplicates.
-typeset -gU cdpath fpath gobin gopath mailpath manpath path perl5lib perl_local_lib_root
+typeset -gU cdpath fpath gobin gopath mailpath manpath path
+
+# Tie the Perl arrays to their environment variables (-T) and export them
+# (-x).  Plain arrays named perl5lib and perl_local_lib_root are NOT linked to
+# PERL5LIB and PERL_LOCAL_LIB_ROOT, so Perl would never see them.
+typeset -gTUx PERL5LIB perl5lib
+typeset -gTUx PERL_LOCAL_LIB_ROOT perl_local_lib_root
 
 if which ruby >/dev/null && which gem >/dev/null; then
   gem_path="$(ruby -e 'puts Gem.user_dir')/bin"
 fi
 
-if [[ -x "${LOCAL}/bin/composer" || $(which composer >/dev/null 2>&1) ]]; then
-  php_path="${XDG_CONFIG_HOME}/composer/vendor/bin"
-fi
+# The next three directories are added even if they do not exist yet.  On a
+# fresh machine the install scripts create them after the shell restart, and a
+# nonexistent PATH entry is harmless.
+php_path="${XDG_CONFIG_HOME}/composer/vendor/bin"
 
-if [[ -x "${HOME}/go/bin" ]]; then
-  gopath="${HOME}/go"
-  gobin="${gopath}/bin"
-  export GOPATH="${gopath}"
-  export GOBIN="${gobin}"
-fi
+gopath="${HOME}/go"
+gobin="${gopath}/bin"
+export GOPATH="${gopath}"
+export GOBIN="${gobin}"
 
-if [[ -x "${HOME}/.cargo/bin" || $(which rustc >/dev/null 2>&1) ]]; then
-  cargo_path="${HOME}/.cargo/bin"
-fi
+cargo_path="${HOME}/.cargo/bin"
 
 if [[ -x "${HOME}/.cabal/bin" ]]; then
   haskell_path="${HOME}/.cabal/bin"
@@ -65,14 +69,15 @@ path=(
   $path
 )
 
+# Use the arrays ($perl5lib), not the joined variables, to keep earlier entries.
 perl5lib=(
   ${LOCAL}/lib/perl5
-  ${PERL5LIB}
+  $perl5lib
 )
 
 perl_local_lib_root=(
   ${LOCAL}
-  ${PERL_LOCAL_LIB_ROOT}
+  $perl_local_lib_root
 )
 
 if [[ -d ${HOME}/.sdkman ]]; then
