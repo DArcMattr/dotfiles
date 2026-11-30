@@ -8,6 +8,26 @@ _project_ctags_mark_file() {
   esac
 }
 
+# _project_ctags_run LANGUAGE OUTPUT: index one language into OUTPUT.
+# Git-ignored directories (caches, nested worktrees, build output) are excluded
+# by path.  ctags still walks the tree, so the excludes in the ctags config keep
+# applying.  Scanning ignored directories made the PHP pass take over a minute
+# in a large repo; this takes a few seconds with the same tags.
+# shortcut: only whole ignored directories are excluded, not single ignored
+# files, to keep the pattern list short; extend if ignored loose files matter.
+_project_ctags_run() {
+  _PROJECT_EXCLUDES=$(mktemp) || return 1
+  (
+    cd "$PROJECT_ROOT" &&
+      git ls-files --others --ignored --exclude-standard --directory |
+      sed -n 's|/$||p' >"$_PROJECT_EXCLUDES" &&
+      ctags --append=no --languages="$1" --exclude="@$_PROJECT_EXCLUDES" -f "$2" .
+  )
+  _PROJECT_STATUS=$?
+  rm -f "$_PROJECT_EXCLUDES" # our own temp file
+  return "$_PROJECT_STATUS"
+}
+
 project_ctags() {
   PROJECT_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || {
     printf '%s\n' 'project_ctags: not inside a Git repository' >&2
@@ -32,18 +52,15 @@ project_ctags() {
     done
   fi
 
-  if [ "$PROJECT_PHP" -eq 1 ] &&
-    ! (cd "$PROJECT_ROOT" && ctags --append=no --languages=PHP -f php.tags .); then
+  if [ "$PROJECT_PHP" -eq 1 ] && ! _project_ctags_run PHP php.tags; then
     return 1
   fi
 
-  if [ "$PROJECT_PYTHON" -eq 1 ] &&
-    ! (cd "$PROJECT_ROOT" && ctags --append=no --languages=Python -f python.tags .); then
+  if [ "$PROJECT_PYTHON" -eq 1 ] && ! _project_ctags_run Python python.tags; then
     return 1
   fi
 
-  if [ "$PROJECT_JAVASCRIPT" -eq 1 ] &&
-    ! (cd "$PROJECT_ROOT" && ctags --append=no --languages=JavaScript -f js.tags .); then
+  if [ "$PROJECT_JAVASCRIPT" -eq 1 ] && ! _project_ctags_run JavaScript js.tags; then
     return 1
   fi
 }
