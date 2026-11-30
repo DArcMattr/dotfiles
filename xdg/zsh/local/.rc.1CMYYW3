@@ -21,6 +21,26 @@ superupdate_local() {
   nvim --cmd "autocmd user LazyVimStarted lua require('lazy').sync()"
 }
 
+# Refresh the headless keyring behind glab (see the comment above grab_go in
+# init_libs.sh).  Run it once a day, or whenever glab says no token was found.
+#   1. Prime gpg-agent so pass-secret-service can decrypt the keyring.
+#   2. Check that glab can read its token; log in again only if it cannot.
+# Needs a real terminal: pinentry-curses prompts for the passphrase on it.
+glab_refresh() {
+  local key
+  # pass records the key it encrypts to, so no fingerprint is hardcoded here
+  key="$(<"${PASSWORD_STORE_DIR:-${HOME}/.password-store}/.gpg-id")" || return 1
+  export GPG_TTY="$(tty)"
+  # Probe in error mode: it never prompts and succeeds only if the passphrase
+  # is already cached, so a valid cache costs no typing.
+  if ! echo | gpg --batch --pinentry-mode error --sign -u "${key}" >/dev/null 2>&1; then
+    echo | gpg --sign -u "${key}" >/dev/null || return 1
+  fi
+  # glab renews its OAuth access token itself once the keyring is readable
+  glab auth status --hostname gitlab.com >/dev/null 2>&1 \
+    || glab auth login --hostname gitlab.com
+}
+
 [ -f "${HOME}/.claude/hooks/peon-ping/completions.bash" ] && source "${HOME}/.claude/hooks/peon-ping/completions.bash"
 
 if [ -z "$TMUX" ]; then
