@@ -123,6 +123,12 @@ local lazyvim_plugins = {
     },
   },
   {
+    'folke/zen-mode.nvim',
+  },
+  {
+    'folke/twilight.nvim',
+  },
+  {
     'hrsh7th/nvim-cmp',
     dependencies = {
       'hrsh7th/cmp-nvim-lsp',
