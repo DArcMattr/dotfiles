@@ -16,8 +16,8 @@ vim.opt.rtp:prepend(lazypath)
 
 vim.g.c_space_errors = 1
 vim.g.editorconfig_enable = true
-vim.g.loaded_node_provider = 0
-vim.g.loaded_perl_provider = 0
+-- `pnpm -g i npm; npm i -g --prefix="$HOME/.local" neovim`
+vim.g.node_host_prog = vim.env.HOME .. '/.local/bin/neovim-node-host'
 vim.g.mapleader = ','
 vim.g.maplocalleader = ' '
 
@@ -71,6 +71,7 @@ local lazyvim_plugins = {
       'phpdoc',
       'python',
       'rst',
+      'typescript',
       'sql',
       'vim',
       'vimdoc',
@@ -627,10 +628,6 @@ vim.diagnostic.config({
     },
   },
 })
-
-if vim.g.neovide then
-  vim.opt.guifont = 'Cascadia Code PL Light:h9'
-end
 
 if vim.fn.executable('rg') == 1 then
   vim.opt.grepprg='rg --vimgrep --no-heading --smart-case'

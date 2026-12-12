@@ -449,9 +449,18 @@ grab_wpcli() {
   fi
 }
 
-# cpanm installs into ${LOCAL} (lib/perl5, bin).  PERL5LIB for it is exported
-# by .zshenv.  cpanminus itself comes from apt.
+# cpanm installs into ${LOCAL} (lib/perl5, bin).  Use the Perl selected from
+# PATH for both installation and verification; cpanminus itself comes from apt.
 grab_cpan() {
-  (( $+commands[cpanm] )) || { echo "cpanm not found; install the cpanminus package" >&2; return 1; }
-  cpanm -l "${LOCAL}" -n local::lib Neovim::Ext PLS
+  local perl_prog="${commands[perl]:-}"
+  local cpanm_prog="${commands[cpanm]:-}"
+
+  [[ -n "${perl_prog}" ]] || { echo "perl not found in PATH" >&2; return 1; }
+  [[ -n "${cpanm_prog}" ]] || { echo "cpanm not found; install the cpanminus package" >&2; return 1; }
+
+  "${perl_prog}" "${cpanm_prog}" -l "${LOCAL}" -n local::lib Neovim::Ext PLS || return 1
+  "${perl_prog}" -MNeovim::Ext -e 'print "$Neovim::Ext::VERSION\n"' || {
+    echo "Neovim::Ext failed to load with ${perl_prog}; check PERL5LIB and rebuild its XS dependencies." >&2
+    return 1
+  }
 }

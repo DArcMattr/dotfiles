@@ -88,6 +88,26 @@ lists failed steps, and the full output is appended to
 `~/.local/state/dotfiles/init.log`.  `init.sh` refuses to start if `.zshenv` was
 not loaded, which means the restart was skipped.
 
+### Neovim Perl provider
+
+The Perl provider uses the `perl` executable on `PATH` and the `Neovim::Ext`
+CPAN module; it does not need a separate host executable. The Ubuntu
+prerequisites above install `cpanminus` and the compiler toolchain. After
+`bootstrap.sh`, restart the shell and run `init.sh`; its `cpan` step installs
+`Neovim::Ext` into `~/.local/lib/perl5`. `.zshenv` adds that directory to
+`PERL5LIB`, and the install step verifies that the selected Perl can load the
+module.
+
+To check it manually, run these from the configured shell:
+
+```sh
+perl -MNeovim::Ext -e 'print "$Neovim::Ext::VERSION\n"'
+nvim -c 'checkhealth vim.provider'
+```
+
+Do not set `g:loaded_perl_provider` to `1`; leave it unset to enable detection.
+Set `g:perl_host_prog` only when Neovim should use a specific Perl executable.
+
 ## Experimental notes
 
 ### Kotlin
