@@ -243,6 +243,8 @@ grab_rust() {
     typst-cli
     uv
   )
+  // cargo install --locked --git https://github.com/pamburus/hl.git
+  // cargo install cargo-update --force --features vendored-openssl,vendored-libgit2,vendored-libcurl
   mkdir -p "${cargo_path}" "${LOCAL}/share/zsh/site-functions" "${LOCAL}/share/man/man1"
   if [[ ! -x "${cargo_path}/rustup" ]]; then
     curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path || return 1
@@ -260,7 +262,7 @@ grab_rust() {
   done
   # ripgrep needs the pcre2 feature, which only a source build provides
   cargo install ripgrep --features pcre2 || failed+=("ripgrep")
-  cargo install-update -a || failed+=("cargo install-update")
+  cargo install-update -a -g || failed+=("cargo install-update")
 
   local sf="${LOCAL}/share/zsh/site-functions"
   write_out "${sf}/_rustup"     "${cargo_path}/rustup" completions zsh || failed+=("rustup completion")
