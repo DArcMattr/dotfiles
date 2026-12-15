@@ -224,6 +224,9 @@ grab_pnpm() {
 }
 
 grab_rust() {
+  # ~/.cargo/config:
+  #     [net]
+  #     git-fetch-with-cli=true
   # bootstrap rust's cargo packages for local user account
   local cargo_path="${HOME}/.cargo/bin"
   local pkg
@@ -260,6 +263,7 @@ grab_rust() {
   for pkg in "${pkgs[@]}"; do
     cargo binstall --no-confirm "${pkg}" || failed+=("${pkg}")
   done
+  cargo install cargo-update  --features vendored-openssl,vendored-libgit2,vendored-libcurl
   # ripgrep needs the pcre2 feature, which only a source build provides
   cargo install ripgrep --features pcre2 || failed+=("ripgrep")
   cargo install-update -a -g || failed+=("cargo install-update")

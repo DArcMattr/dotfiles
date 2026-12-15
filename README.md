@@ -23,7 +23,7 @@ sudo add-apt-repository -y ppa:git-core/ppa
 curl -fsSL "http://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key" | \
   sudo gpg --dearmor -o /etc/apt/trusted.gpg.d/nodesource.gpg 
 sudo add-apt-repository \
-  "deb https://deb.nodesource.com/node_24.x nodistro main"
+  "deb https://deb.nodesource.com/node_26.x nodistro main"
 curl -fsSLo /tmp/debsuryorg-archive-keyring.deb \
   https://packages.sury.org/debsuryorg-archive-keyring.deb
 sudo dpkg -i /tmp/debsuryorg-archive-keyring.deb
