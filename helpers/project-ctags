@@ -21,11 +21,32 @@ _project_ctags_run() {
     cd "$PROJECT_ROOT" &&
       git ls-files --others --ignored --exclude-standard --directory |
       sed -n 's|/$||p' >"$_PROJECT_EXCLUDES" &&
+      # Xdebug profile output and the phpstan cache land in the top-level profiler
+      # directory when profiling is on.  A bare "profiler" would also skip any
+      # nested directory of that name, so the pattern is anchored with "/*".
+      printf '%s\n' 'profiler/*' >>"$_PROJECT_EXCLUDES" &&
       ctags --append=no --languages="$1" --exclude="@$_PROJECT_EXCLUDES" -f "$2" .
   )
   _PROJECT_STATUS=$?
   rm -f "$_PROJECT_EXCLUDES" # our own temp file
   return "$_PROJECT_STATUS"
+}
+
+# _project_ctags_seed OUTPUT: in a linked worktree that has no OUTPUT yet, copy the
+# main checkout's file instead of indexing, so creating a worktree takes no full
+# scan.  Returns 0 when it copied, 1 when the caller must index as usual (main
+# checkout, file already present, or no file in the main checkout).
+# shortcut: the copy holds the main checkout's branch, not this one; the next
+# index (commit, merge, rewrite) replaces it, so it is a starting point only.
+_project_ctags_seed() {
+  [ ! -e "$PROJECT_ROOT/$1" ] || return 1
+  _PROJECT_GIT_DIR=$(git -C "$PROJECT_ROOT" rev-parse --absolute-git-dir 2>/dev/null) || return 1
+  _PROJECT_COMMON_DIR=$(git -C "$PROJECT_ROOT" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || return 1
+  [ "$_PROJECT_GIT_DIR" != "$_PROJECT_COMMON_DIR" ] || return 1
+  # The first entry of the list is always the main working tree.
+  _PROJECT_MAIN=$(git -C "$PROJECT_ROOT" worktree list --porcelain | sed -n '1s/^worktree //p')
+  [ -n "$_PROJECT_MAIN" ] && [ -f "$_PROJECT_MAIN/$1" ] || return 1
+  cp "$_PROJECT_MAIN/$1" "$PROJECT_ROOT/$1"
 }
 
 project_ctags() {
@@ -52,15 +73,15 @@ project_ctags() {
     done
   fi
 
-  if [ "$PROJECT_PHP" -eq 1 ] && ! _project_ctags_run PHP php.tags; then
+  if [ "$PROJECT_PHP" -eq 1 ] && ! _project_ctags_seed php.tags && ! _project_ctags_run PHP php.tags; then
     return 1
   fi
 
-  if [ "$PROJECT_PYTHON" -eq 1 ] && ! _project_ctags_run Python python.tags; then
+  if [ "$PROJECT_PYTHON" -eq 1 ] && ! _project_ctags_seed python.tags && ! _project_ctags_run Python python.tags; then
     return 1
   fi
 
-  if [ "$PROJECT_JAVASCRIPT" -eq 1 ] && ! _project_ctags_run JavaScript js.tags; then
+  if [ "$PROJECT_JAVASCRIPT" -eq 1 ] && ! _project_ctags_seed js.tags && ! _project_ctags_run JavaScript js.tags; then
     return 1
   fi
 }
