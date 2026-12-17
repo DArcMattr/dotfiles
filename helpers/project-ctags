@@ -17,6 +17,8 @@ _project_ctags_mark_file() {
 # files, to keep the pattern list short; extend if ignored loose files matter.
 _project_ctags_run() {
   _PROJECT_EXCLUDES=$(mktemp) || return 1
+  # Same directory as the target so the final rename never crosses a filesystem.
+  _PROJECT_TMP="$PROJECT_ROOT/$2.tmp.$$"
   (
     cd "$PROJECT_ROOT" &&
       git ls-files --others --ignored --exclude-standard --directory |
@@ -25,11 +27,22 @@ _project_ctags_run() {
       # directory when profiling is on.  A bare "profiler" would also skip any
       # nested directory of that name, so the pattern is anchored with "/*".
       printf '%s\n' 'profiler/*' >>"$_PROJECT_EXCLUDES" &&
-      ctags --append=no --languages="$1" --exclude="@$_PROJECT_EXCLUDES" -f "$2" .
+      ctags --append=no --languages="$1" --exclude="@$_PROJECT_EXCLUDES" -f "$_PROJECT_TMP" . &&
+      _project_ctags_publish "$_PROJECT_TMP" "$PROJECT_ROOT/$2"
   )
   _PROJECT_STATUS=$?
-  rm -f "$_PROJECT_EXCLUDES" # our own temp file
+  rm -f "$_PROJECT_EXCLUDES" "$_PROJECT_TMP" # our own temp files
   return "$_PROJECT_STATUS"
+}
+
+# _project_ctags_publish TEMP TARGET: move a finished tag file into place only if it
+# is a valid tag file.  The rename is atomic, so a killed or crashed run leaves the
+# old TARGET intact instead of a truncated one that ctags then refuses to overwrite.
+# shortcut: no sync before the rename, so a hard WSL crash right after it can still
+# leave zero-filled data; add a sync here if that recurs.
+_project_ctags_publish() {
+  head -c 6 "$1" | grep -q '^!_TAG_' || return 1
+  mv -f "$1" "$2"
 }
 
 # _project_ctags_seed OUTPUT: in a linked worktree that has no OUTPUT yet, copy the
@@ -46,15 +59,32 @@ _project_ctags_seed() {
   # The first entry of the list is always the main working tree.
   _PROJECT_MAIN=$(git -C "$PROJECT_ROOT" worktree list --porcelain | sed -n '1s/^worktree //p')
   [ -n "$_PROJECT_MAIN" ] && [ -f "$_PROJECT_MAIN/$1" ] || return 1
-  cp "$_PROJECT_MAIN/$1" "$PROJECT_ROOT/$1"
+  # Copy through a temp file and validate it, so a corrupt main-checkout file is
+  # not propagated and an interrupted copy leaves nothing behind.
+  _PROJECT_SEED_TMP="$PROJECT_ROOT/$1.tmp.$$"
+  if cp "$_PROJECT_MAIN/$1" "$_PROJECT_SEED_TMP" && _project_ctags_publish "$_PROJECT_SEED_TMP" "$PROJECT_ROOT/$1"; then
+    return 0
+  fi
+  rm -f "$_PROJECT_SEED_TMP"
+  return 1 # caller indexes as usual
 }
 
+# project_ctags: serialize per repo, so overlapping hooks (post-merge, post-checkout,
+# post-commit) queue instead of racing on the same tag files.  The lock lives in a
+# subshell so sourcing this file in an interactive shell never leaks the descriptor.
 project_ctags() {
   PROJECT_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || {
     printf '%s\n' 'project_ctags: not inside a Git repository' >&2
     return 1
   }
+  _PROJECT_LOCK="$(git -C "$PROJECT_ROOT" rev-parse --absolute-git-dir)/project-ctags.lock"
+  (
+    flock 9 || exit 1
+    _project_ctags_index "$@"
+  ) 9>"$_PROJECT_LOCK"
+}
 
+_project_ctags_index() {
   PROJECT_PHP=0
   PROJECT_PYTHON=0
   PROJECT_JAVASCRIPT=0
