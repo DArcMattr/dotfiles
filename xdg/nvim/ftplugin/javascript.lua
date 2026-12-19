@@ -1,4 +1,5 @@
 vim.lsp.enable('tsc')
+vim.lsp.enable('ctags_lsp')
 vim.opt_local.iskeyword:append {'$'}
 
 local root = U.utils.projectRoot()
