@@ -52,8 +52,31 @@ for FILE in ${FILES}; do
 			STATUS=$?
 			;;
 
-		ts)
-			ERROR="$(tsc --target es2019 --noEmit "${FILE}")"
+		ts|tsx|mts|cts)
+			ERROR="$(node -e '
+				const fs = require("node:fs");
+				const ts = require(require.resolve("typescript", { paths: [process.cwd()] }));
+				const file = process.argv[1];
+				const result = ts.transpileModule(fs.readFileSync(file, "utf8"), {
+					fileName: file,
+					reportDiagnostics: true,
+					compilerOptions: {
+						target: ts.ScriptTarget.Latest,
+						experimentalDecorators: true,
+						jsx: ts.JsxEmit.Preserve,
+					},
+				});
+				const errors = (result.diagnostics ?? [])
+					.filter(diagnostic => diagnostic.category === ts.DiagnosticCategory.Error);
+				for (const diagnostic of errors) {
+					const position = diagnostic.file?.getLineAndCharacterOfPosition(diagnostic.start ?? 0);
+					const where = position
+						? `${diagnostic.file.fileName}:${position.line + 1}:${position.character + 1}: `
+						: "";
+					console.error(where + ts.flattenDiagnosticMessageText(diagnostic.messageText, "\\n"));
+				}
+				process.exitCode = errors.length ? 1 : 0;
+			' "${FILE}" 2>&1)"
 			STATUS=$?
 			;;
 
