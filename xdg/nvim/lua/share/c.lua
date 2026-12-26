@@ -1,5 +1,6 @@
 local M = {}
 
+vim.lsp.enable('clangd')
 vim.lsp.enable('ctags_lsp')
 
 function M.setup()

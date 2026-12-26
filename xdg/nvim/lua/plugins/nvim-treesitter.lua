@@ -3,6 +3,7 @@ local parsers = {
   'c',
   'c_sharp',
   'comment',
+  'cpp',
   'css',
   'diff',
   'gitcommit',
